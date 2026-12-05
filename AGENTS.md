@@ -16,11 +16,11 @@ application source. The build fetches the pinned upstream archive.
 - `exordos/elementizer.json` records the pinned element version, upstream
   source, and Elementizer plan.
 - `exordos/exordos.yaml` describes the local Exordos build.
-- `exordos/manifests/` and `exordos/images/` hold the deployment manifests
-  and image scripts.
+- `exordos/manifests/` holds deployment manifests. Build and packaging
+  scripts live under `exordos/`.
 
 When changing the upstream version, verify the upstream release and keep the
-version, source URL/ref, manifests, and image scripts consistent. Do not
+version, source URL/ref, manifests, and build scripts consistent. Do not
 invent upstream behavior or credentials.
 
 ## Build and versioning
