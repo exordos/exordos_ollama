@@ -1,0 +1,244 @@
+{
+  "format": 1,
+  "element_name": "ollama",
+  "element_version": "0.40.19",
+  "plan": {
+    "element_description": "Self-hosted server and CLI for running large language models locally, with native, OpenAI- and Anthropic-compatible REST APIs.",
+    "source_path": ".",
+    "variables": {
+      "domain": {
+        "secret": false,
+        "default": null,
+        "description": "External domain the Ollama API is published on; the realm's published address reaches the element as EXORDOS_PUBLIC_URL."
+      },
+      "OLLAMA_HOST": {
+        "secret": false,
+        "default": "0.0.0.0:11434",
+        "description": "Address the server binds to; must be non-loopback (0.0.0.0:11434) to be reachable through the load balancer."
+      },
+      "OLLAMA_DEBUG": {
+        "secret": false,
+        "default": null,
+        "description": "Log verbosity: 1 for DEBUG, 2 for TRACE; unset for INFO."
+      },
+      "OLLAMA_MODELS": {
+        "secret": false,
+        "default": "/var/lib/ollama/models",
+        "description": "Directory holding pulled models as content-addressed blobs and manifests."
+      },
+      "OLLAMA_ORIGINS": {
+        "secret": false,
+        "default": null,
+        "description": "Comma-separated extra CORS allowed origins (localhost/127.0.0.1/0.0.0.0 variants are always allowed)."
+      },
+      "OLLAMA_KEEP_ALIVE": {
+        "secret": false,
+        "default": "5m",
+        "description": "How long a loaded model stays in memory after its last request."
+      },
+      "OLLAMA_NUM_PARALLEL": {
+        "secret": false,
+        "default": 0,
+        "description": "Maximum parallel requests per model (0 selects the backend default)."
+      },
+      "OLLAMA_MAX_LOADED_MODELS": {
+        "secret": false,
+        "default": 0,
+        "description": "Maximum number of models loaded concurrently per GPU (0 = auto based on memory)."
+      }
+    },
+    "dependencies": [
+      {
+        "env": {},
+        "need": "ollama.com model registry (pull/push)",
+        "note": "ollama pull/push fetch models from the ollama.com registry (OLLAMA_REMOTES, default ollama.com); the application is a client of that registry's API and nothing in the realm can host it. The only alternative is importing local model files. Outbound requests are signed with the auto-generated keypair; no credential to supply.",
+        "class": "other",
+        "disable": [],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": true,
+        "satisfied_by": "vendor"
+      },
+      {
+        "env": {},
+        "need": "Ollama Cloud (cloud model inference, web search/fetch, System One)",
+        "note": "Optional cloud features routed through ollama.com; switched off for this deployment via OLLAMA_NO_CLOUD.",
+        "class": "ai",
+        "disable": [
+          {
+            "name": "OLLAMA_NO_CLOUD",
+            "when": "run",
+            "value": "1"
+          }
+        ],
+        "element": "",
+        "fallback": "",
+        "provides": "",
+        "required": false,
+        "satisfied_by": "disabled"
+      }
+    ],
+    "services": [
+      {
+        "name": "ollama",
+        "ports": [
+          11434
+        ],
+        "command": "./ollama serve",
+        "ui_port": null,
+        "workdir": "."
+      }
+    ],
+    "setup": {
+      "guides": [
+        "go"
+      ],
+      "runtime": "go1.26",
+      "state_dirs": [
+        {
+          "path": "/var/lib/ollama/models",
+          "what": "Pulled model blobs and manifests (OLLAMA_MODELS)",
+          "owner": ""
+        }
+      ],
+      "static_root": "",
+      "build_runtimes": [],
+      "data_disk_size": 50,
+      "system_packages": [
+        "cmake",
+        "build-essential"
+      ],
+      "install_commands": [
+        "cmake -B build -DCMAKE_BUILD_TYPE=Release -DOLLAMA_VERSION=0.40.19 .",
+        "cmake --build build --parallel"
+      ],
+      "migrate_commands": []
+    }
+  },
+  "fingerprint": {
+    "files": {
+      ".github/workflows/latest.yaml": "1ad4037c04120e7acb96223164b0443709ec817c53595dc495ca3923766f32ba",
+      ".github/workflows/release.yaml": "3c29ff0bcc69a98fed371e414cc3040e87bf2a3fb07a7b57535b34ba6192805c",
+      ".github/workflows/test-install.yaml": "923c8747196fc3cd882eed577d58fd9067efd4996935a99a3cae6f5e542060f3",
+      ".github/workflows/test-llamacpp-update.yaml": "024fa99b6b514bc85b1b52a12c4fda70f6eaa9c36f4af584f6cacd5bad3368f6",
+      ".github/workflows/test-tokenizer.yaml": "b9ac28b3d10a9e8f006c761d9fa72d6af8b3defa9ad2052f7e8cb7f1850506e1",
+      ".github/workflows/test-xgrammar.yaml": "c0085130299f759364aedb41a2cbe61689160b34649a2a948f422b652e9f2cf2",
+      ".github/workflows/test.yaml": "a62be7a96a59e4bc769708fb109c65644a7ccc252e953c4ebcfddb9099554b3b",
+      "CMakeLists.txt": "9d3dd4da6a6dc1de6ae3d423c3b00045d30634e31a8ff339b53d14b7dede34d3",
+      "Dockerfile": "7c1f5b0cfd4365181097cbef8f4e651a26a0d330ad3705a212959c05dab15d3b",
+      "app/ui/app/package-lock.json": "399647de4cfb36e0a95ded964239201a8a88127d65cd16331db5469da31c8e12",
+      "app/ui/app/package.json": "1ec713fbe97a42cd5b1374efa82ddb4c93802384b5f70979c4d47fe1c0fdcc6f",
+      "cmake/mlx/CMakeLists.txt": "418abe573b1ef60b399a0ec1713838786bfca9ca6db29569a9c648f3202475c6",
+      "go.mod": "32c3cd993ece27ec115d0eb1c932dfc58831ad1022588d712d426f103720e027",
+      "go.sum": "3ab3a1d0d904e549f8c58f2d0741c54b3afe4390ac4562044e6c518eb1beb06c",
+      "llama/server/CMakeLists.txt": "9e237612759babde359c2475052cabeaaa403e543e30af895e6235c9d7b2bc11",
+      "mlx/CMakeLists.txt": "7d30ad1790ee8fb67171e212c3805fdadda35fdd2a7bb80f877e391dca572831",
+      "mlxrunner/xgrammar/native/CMakeLists.txt": "ca6bd245b0c57c2db1770e06615cdaacaeb6464da9732af96b45a060d860d1b3"
+    },
+    "settings": [
+      "ANTHROPIC_API_KEY",
+      "APPDATA",
+      "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+      "CLAUDE_CODE_AUTO_MODE_SERVER",
+      "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+      "CMAKE_BUILD_PARALLEL_LEVEL",
+      "DEV",
+      "DISPLAY",
+      "DOCKER_ORG",
+      "EDITOR",
+      "ENABLE_CLAUDEAI_MCP_SERVERS",
+      "FETCH_TOKENIZERS",
+      "FINAL_IMAGE_REPO",
+      "FLINT_JINJA_PYTHON",
+      "GITHUB_ACTIONS",
+      "HERMES_HOME",
+      "HERMES_INSTALL_DIR",
+      "HOME",
+      "HSA_OVERRIDE_GFX_VERSION",
+      "INKLING2_JINJA_PYTHON",
+      "INKLING2_TOKENIZER_DIR",
+      "JETSON_JETPACK",
+      "JINJA_PYTHON",
+      "KIMI_CODE_HOME",
+      "LOCALAPPDATA",
+      "MIMO_JINJA_PYTHON",
+      "MLX_METAL_RESIDENCY_REFRESH_INTERVAL_MS",
+      "OLLAMA_APP_DB_PATH",
+      "OLLAMA_BIN",
+      "OLLAMA_BUILD_LOAD",
+      "OLLAMA_BUILD_PARALLEL",
+      "OLLAMA_CHANNEL",
+      "OLLAMA_CONTEXT_LENGTH",
+      "OLLAMA_DEBUG",
+      "OLLAMA_DOT_COM_URL",
+      "OLLAMA_EXPERIMENT",
+      "OLLAMA_FLASH_ATTENTION",
+      "OLLAMA_HOST",
+      "OLLAMA_LAUNCH_OMP_TEST_FAIL_INSTALL",
+      "OLLAMA_LAUNCH_OMP_TEST_HELPER",
+      "OLLAMA_LAUNCH_OMP_TEST_LOG",
+      "OLLAMA_LAUNCH_OMP_TEST_PLUGIN_LIST",
+      "OLLAMA_LIBRARY_PATH",
+      "OLLAMA_LLAMA_CPP_COMPAT",
+      "OLLAMA_LLM_LIBRARY",
+      "OLLAMA_MAX_VRAM",
+      "OLLAMA_MLX_CI_BUILD_DIR",
+      "OLLAMA_MLX_C_SOURCE",
+      "OLLAMA_MLX_DARWIN_CACHE",
+      "OLLAMA_MLX_DARWIN_TARGET",
+      "OLLAMA_MLX_RELEASE_REPO",
+      "OLLAMA_MLX_RELEASE_SCAN_LIMIT",
+      "OLLAMA_MLX_SOURCE",
+      "OLLAMA_MODELS",
+      "OLLAMA_NO_START",
+      "OLLAMA_TEST_ARCHITECTURE",
+      "OLLAMA_TEST_CLAUDE_DESKTOP_ZIP",
+      "OLLAMA_TEST_CODEX_DESKTOP_DMG",
+      "OLLAMA_TEST_COMPAT_NAMESPACE",
+      "OLLAMA_TEST_DECISION_FILE",
+      "OLLAMA_TEST_EXISTING",
+      "OLLAMA_TEST_HOST_ARCH",
+      "OLLAMA_TEST_HOST_OS",
+      "OLLAMA_TEST_LOG_SERVER",
+      "OLLAMA_TEST_MLX_FATAL_MARKER",
+      "OLLAMA_TEST_MLX_GOEXIT",
+      "OLLAMA_TEST_MODEL",
+      "OLLAMA_VERSION",
+      "OLLAMA_XGRAMMAR_SOURCE",
+      "OPENAI_API_KEY",
+      "OPENCLAW_EAGER_BUNDLED_PLUGIN_DEPS",
+      "OPENCLAW_PLUGIN_STAGE_DIR",
+      "PATH",
+      "PHONON_CHUNK_CASES",
+      "PHONON_TOKENIZER",
+      "PHONON_TOKEN_CASES",
+      "PI_CODING_AGENT_DIR",
+      "PI_CONFIG_DIR",
+      "PI_OFFLINE",
+      "PLATFORM",
+      "PUSH",
+      "ProgramFiles",
+      "ProgramW6432",
+      "QWEN38_MODEL_DIR",
+      "ROCR_VISIBLE_DEVICES",
+      "TERM",
+      "USERPROFILE",
+      "VERIFY_JINJA2",
+      "VERIFY_TOKENIZERS",
+      "VERSION",
+      "VISUAL",
+      "VITE_OLLAMA_DOT_COM_URL",
+      "VOL_NAME",
+      "WAYLAND_DISPLAY",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME",
+      "XDG_RUNTIME_DIR"
+    ],
+    "settings_classes": []
+  },
+  "source": {
+    "url": "https://github.com/ollama/ollama/archive/refs/tags/v0.40.19.tar.gz",
+    "ref": ""
+  }
+}

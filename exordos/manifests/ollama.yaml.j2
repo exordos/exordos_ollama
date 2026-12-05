@@ -1,0 +1,176 @@
+name: ollama
+tags:
+- user
+description: Self-hosted server and CLI for running large language models locally, with native, OpenAI- and Anthropic-compatible REST APIs.
+schema_version: 1
+version: "{{ version }}"
+api_version: v1
+requirements:
+  core:
+    from_version: 0.0.0
+imports:
+  var_default_cores:
+    element: $core
+    kind: resource
+    link: $core.vs.variables.$default_cores
+  var_default_ram:
+    element: $core
+    kind: resource
+    link: $core.vs.variables.$default_ram
+  core_lb:
+    element: $core
+    kind: resource
+    link: $core.network.lb.$core_lb
+resources:
+  $core.compute.nodes:
+    ollama_node:
+      name: ollama
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      cores: $ollama.imports.$var_default_cores:value
+      ram: $ollama.imports.$var_default_ram:value
+      disk_spec:
+        kind: disks
+        disks:
+        - size: 12
+          image: "{{ images.ollama }}"
+          label: root
+        - size: $core.vs.variables.$ollama_data_disk_size:value
+          label: data
+  $core.vs.variables:
+    ollama_realm_ingress_ipv4:
+      name: ollama_realm_ingress_ipv4
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+    ollama_realm_public_scheme:
+      name: ollama_realm_public_scheme
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+    ollama_data_disk_size:
+      name: ollama_data_disk_size
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+  $core.vs.values:
+    ollama_realm_ingress_ipv4:
+      name: ollama_realm_ingress_ipv4
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      variable: $core.vs.variables.$ollama_realm_ingress_ipv4:uuid
+      value: 10.20.0.2
+    ollama_realm_public_scheme:
+      name: ollama_realm_public_scheme
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      variable: $core.vs.variables.$ollama_realm_public_scheme:uuid
+      value: https
+    ollama_data_disk_size:
+      name: ollama data disk size
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      value: 50
+      variable: $core.vs.variables.$ollama_data_disk_size:uuid
+  $core.config.configs:
+    ollama_env:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      path: /etc/ollama/ollama.env
+      target:
+        kind: node
+        node: $core.compute.nodes.$ollama_node:uuid
+      on_change:
+        kind: shell
+        command: systemctl restart 'exordos_srv_ollama-*'
+      body:
+        kind: text
+        content: |
+          f"
+          # External domain the Ollama API is published on; the realm's published address reaches the element as EXORDOS_PUBLIC_URL.
+          # domain: the deployer's own domain - none yet; the address the realm publishes the application at is EXORDOS_PUBLIC_URL.
+          # Address the server binds to; must be non-loopback (0.0.0.0:11434) to be reachable through the load balancer.
+          OLLAMA_HOST=0.0.0.0:11434
+          # Log verbosity: 1 for DEBUG, 2 for TRACE; unset for INFO - left unset.
+          # Directory holding pulled models as content-addressed blobs and manifests.
+          OLLAMA_MODELS=/var/lib/ollama/models
+          # Comma-separated extra CORS allowed origins (localhost/127.0.0.1/0.0.0.0 variants are always allowed).
+          # The realm's published address is allowed by default; a deployer adding their own domain appends it here.
+          OLLAMA_ORIGINS='{$core.vs.variables.$ollama_realm_public_scheme:value}://{$core.dns.domains.records.$ollama_dns:full_name}'
+          # How long a loaded model stays in memory after its last request.
+          OLLAMA_KEEP_ALIVE=5m
+          # Maximum parallel requests per model (0 selects the backend default).
+          OLLAMA_NUM_PARALLEL=0
+          # Maximum number of models loaded concurrently per GPU (0 = auto based on memory).
+          OLLAMA_MAX_LOADED_MODELS=0
+          # Switched off (the plan's dependencies): Ollama Cloud (cloud model inference, web search/fetch, System One).
+          OLLAMA_NO_CLOUD=1
+          # The address users open the application at, as the realm publishes it: its base URL, allowed hosts and origins.
+          EXORDOS_PUBLIC_URL='{$core.vs.variables.$ollama_realm_public_scheme:value}://{$core.dns.domains.records.$ollama_dns:full_name}'
+          "
+  $core.em.services:
+    ollama_ollama:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      name: ollama-ollama
+      path: /opt/ollama/exordos/images/run.sh . ./ollama serve
+      user: root
+      target:
+        kind: node
+        node: $core.compute.nodes.$ollama_node:uuid
+      service_type:
+        kind: simple
+        count: 1
+      target_status: enabled
+  $ollama.imports.$core_lb.backend_pools:
+    ollama_ui_pool:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $ollama.imports.$core_lb:uuid
+      endpoints:
+      - kind: host
+        host: $core.compute.nodes.$ollama_node:default_network:ipv4
+        port: 11434
+        weight: 1
+  $core.dns.domains.records:
+    ollama_dns:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      domain: b8617d7e-7ad0-4bd3-9cf4-4ee2b7a886b8
+      type: A
+      record:
+        kind: A
+        name: ollama
+        address: $core.vs.variables.$ollama_realm_ingress_ipv4:value
+  $ollama.imports.$core_lb.vhosts:
+    ollama_http:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $ollama.imports.$core_lb:uuid
+      domains:
+      - $core.dns.domains.records.$ollama_dns:full_name
+      protocol: http
+      port: 80
+  $core.network.lb.$core_lb.vhosts.$ollama_http.routes:
+    ollama_ui_route:
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      parent: $core.network.lb.$core_lb.vhosts.$ollama_http:uuid
+      condition:
+        kind: prefix
+        value: /
+        allowed_ips:
+        - 0.0.0.0/0
+        actions:
+        - kind: backend
+          pool: $core.network.lb.$core_lb.backend_pools.$ollama_ui_pool:uuid
+          protocol:
+            kind: http
+        modifiers:
+        - kind: auto_header
+          headers:
+          - Host
+          - X-Forwarded-For
+          - X-Forwarded-Port
+          - X-Forwarded-Proto
+          - X-Forwarded-Prefix
+exports:
+  var_ollama_realm_ingress_ipv4:
+    link: $core.vs.variables.$ollama_realm_ingress_ipv4
+  var_ollama_realm_public_scheme:
+    link: $core.vs.variables.$ollama_realm_public_scheme
+  elementizer_publication_pool_ollama_ui_pool:
+    link: $core.network.lb.$core_lb.backend_pools.$ollama_ui_pool
