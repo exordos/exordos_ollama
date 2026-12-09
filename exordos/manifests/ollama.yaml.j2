@@ -7,7 +7,9 @@ version: "{{ version }}"
 api_version: v1
 requirements:
   core:
-    from_version: 0.0.0
+    from_version: "0.6.8"
+  ecosystem_realm:
+    from_version: "0.6.8"
 imports:
   var_default_cores:
     element: $core
@@ -21,6 +23,10 @@ imports:
     element: $core
     kind: resource
     link: $core.network.lb.$core_lb
+  var_realm_ingress_ipv4:
+    element: $ecosystem_realm
+    kind: resource
+    link: $core.vs.variables.$realm_ingress_ipv4
 resources:
   $core.compute.nodes:
     ollama_node:
@@ -37,6 +43,13 @@ resources:
         - size: $core.vs.variables.$ollama_data_disk_size:value
           label: data
   $core.vs.variables:
+    ollama_realm_public_record:
+      name: ollama_realm_public_record
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      setter:
+        kind: selector
+        selector_strategy: latest
+      tags: [user]
     ollama_realm_ingress_ipv4:
       name: ollama_realm_ingress_ipv4
       project_id: 12345678-c625-4fee-81d5-f691897b8142
@@ -56,11 +69,16 @@ resources:
         kind: selector
         selector_strategy: latest
   $core.vs.values:
+    ollama_realm_public_record:
+      name: ollama_realm_public_record
+      project_id: 12345678-c625-4fee-81d5-f691897b8142
+      variable: $core.vs.variables.$ollama_realm_public_record:uuid
+      value: ollama
     ollama_realm_ingress_ipv4:
       name: ollama_realm_ingress_ipv4
       project_id: 12345678-c625-4fee-81d5-f691897b8142
       variable: $core.vs.variables.$ollama_realm_ingress_ipv4:uuid
-      value: 10.20.0.2
+      value: $ollama.imports.$var_realm_ingress_ipv4:value
     ollama_realm_public_scheme:
       name: ollama_realm_public_scheme
       project_id: 12345678-c625-4fee-81d5-f691897b8142
@@ -135,7 +153,7 @@ resources:
       type: A
       record:
         kind: A
-        name: ollama
+        name: $core.vs.variables.$ollama_realm_public_record:value
         address: $core.vs.variables.$ollama_realm_ingress_ipv4:value
   $ollama.imports.$core_lb.vhosts:
     ollama_http:
@@ -168,6 +186,8 @@ resources:
           - X-Forwarded-Proto
           - X-Forwarded-Prefix
 exports:
+  var_ollama_realm_public_record:
+    link: $core.vs.variables.$ollama_realm_public_record
   var_ollama_realm_ingress_ipv4:
     link: $core.vs.variables.$ollama_realm_ingress_ipv4
   var_ollama_realm_public_scheme:
